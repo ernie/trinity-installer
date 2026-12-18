@@ -389,8 +389,15 @@ func TestUserIDRejectsSeveral(t *testing.T) {
 func TestAppIDMissing(t *testing.T) {
 	tg, sess, opts := setup(t)
 	sess.Replies[shortcutsCat] = string(shortcutsVDF("/home/steamos/devkit-game/Other/trinity", 7))
-	_, err := runFrom(tg, opts, 0)
+	events, err := runFrom(tg, opts, 0)
 	stepError(t, err, target.ReadAppID)
+	want := `Steam's shortcut "Devkit Game: Trinity" runs "/home/steamos/devkit-game/Other/trinity"`
+	for _, e := range events {
+		if e.Step == target.ReadAppID && e.Line == want {
+			return
+		}
+	}
+	t.Fatalf("no line %q in %+v", want, events)
 }
 
 func TestAppIDAppearsAfterPolling(t *testing.T) {
