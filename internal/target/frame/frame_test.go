@@ -400,6 +400,25 @@ func TestAppIDMissing(t *testing.T) {
 	t.Fatalf("no line %q in %+v", want, events)
 }
 
+func TestAppIDMissingListsAnUnreadableShortcutsFields(t *testing.T) {
+	tg, sess, opts := setup(t)
+	var b bytes.Buffer
+	b.WriteString("\x00Shortcuts\x00\x00" + "0\x00")
+	b.WriteString("\x02appid\x00\x07\x00\x00\x00")
+	b.WriteString("\x00data\x00\x01AppName\x00Trinity\x00\x08")
+	b.WriteString("\x08\x08\x08")
+	sess.Replies[shortcutsCat] = b.String()
+	events, err := runFrom(tg, opts, 0)
+	stepError(t, err, target.ReadAppID)
+	want := `Steam's shortcut has no name or program; its fields: appid (number), data (group)`
+	for _, e := range events {
+		if e.Step == target.ReadAppID && e.Line == want {
+			return
+		}
+	}
+	t.Fatalf("no line %q in %+v", want, events)
+}
+
 func TestAppIDAppearsAfterPolling(t *testing.T) {
 	tg, sess, opts := setup(t)
 	delete(sess.Replies, shortcutsCat)

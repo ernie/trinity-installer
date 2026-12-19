@@ -82,6 +82,32 @@ func TestParseShortcutsFixture(t *testing.T) {
 	}
 }
 
+func TestParseShortcutsAnyCase(t *testing.T) {
+	entry := map[string]any{"appid": int32(-1660597898), "appname": "Devkit Game: Trinity", "exe": `"/home/steamos/devkit-game/Trinity/trinity"`,
+		"launchoptions": "+set vr_enabled 1", "openvr": int32(1)}
+	b := append(encode(map[string]any{"shortcuts": map[string]any{"0": entry}}, []string{"shortcuts"}), 8)
+	s, err := ParseShortcuts(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s) != 1 || s[0].AppID != 2634369398 || s[0].AppName != "Devkit Game: Trinity" || s[0].Exe != `"/home/steamos/devkit-game/Trinity/trinity"` ||
+		s[0].LaunchOptions != "+set vr_enabled 1" || !s[0].OpenVR {
+		t.Fatalf("%+v", s)
+	}
+}
+
+func TestParseShortcutsListsFields(t *testing.T) {
+	entry := map[string]any{"path": "/x", "appid": int32(7), "data": map[string]any{"AppName": "Trinity"}}
+	b := append(encode(map[string]any{"shortcuts": map[string]any{"0": entry}}, []string{"shortcuts"}), 8)
+	s, err := ParseShortcuts(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s[0].Fields; got != "appid (number), data (group), path (text)" {
+		t.Fatal(got)
+	}
+}
+
 func TestFindAppIDIgnoresQuotes(t *testing.T) {
 	s := []Shortcut{
 		{AppID: 1, Exe: `"/home/steamos/devkit-game/Other/trinity"`},

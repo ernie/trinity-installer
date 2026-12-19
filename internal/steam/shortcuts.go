@@ -3,6 +3,7 @@ package steam
 import (
 	"fmt"
 	"path"
+	"sort"
 	"strings"
 )
 
@@ -11,7 +12,39 @@ type Shortcut struct {
 	AppName       string
 	Exe           string
 	LaunchOptions string
-	OpenVR        bool // "Include in VR Library"
+	OpenVR        bool   // "Include in VR Library"
+	Fields        string // each field's name and kind, sorted
+}
+
+// Steam reads shortcut fields case-insensitively.
+func field(e map[string]any, name string) (string, any) {
+	if v, ok := e[name]; ok {
+		return name, v
+	}
+	for k, v := range e {
+		if strings.EqualFold(k, name) {
+			return k, v
+		}
+	}
+	return name, nil
+}
+
+func text(e map[string]any, name string) string {
+	_, v := field(e, name)
+	s, _ := v.(string)
+	return s
+}
+
+func number(e map[string]any, name string) (int32, bool) {
+	_, v := field(e, name)
+	n, ok := v.(int32)
+	return n, ok
+}
+
+// set writes under the entry's own spelling, so a field never appears twice.
+func set(e map[string]any, name string, v any) {
+	k, _ := field(e, name)
+	e[k] = v
 }
 
 func ParseShortcuts(b []byte) ([]Shortcut, error) {
@@ -35,14 +68,27 @@ func ParseShortcuts(b []byte) ([]Shortcut, error) {
 			continue
 		}
 		var s Shortcut
-		if id, ok := e["appid"].(int32); ok {
+		if id, ok := number(e, "appid"); ok {
 			s.AppID = uint32(id)
 		}
-		s.AppName, _ = e["AppName"].(string)
-		s.Exe, _ = e["Exe"].(string)
-		s.LaunchOptions, _ = e["LaunchOptions"].(string)
-		vr, _ := e["OpenVR"].(int32)
+		s.AppName = text(e, "AppName")
+		s.Exe = text(e, "Exe")
+		s.LaunchOptions = text(e, "LaunchOptions")
+		vr, _ := number(e, "OpenVR")
 		s.OpenVR = vr != 0
+		var fields []string
+		for k, v := range e {
+			kind := "text"
+			switch v.(type) {
+			case int32:
+				kind = "number"
+			case map[string]any:
+				kind = "group"
+			}
+			fields = append(fields, fmt.Sprintf("%s (%s)", k, kind))
+		}
+		sort.Strings(fields)
+		s.Fields = strings.Join(fields, ", ")
 		out = append(out, s)
 	}
 	return out, nil

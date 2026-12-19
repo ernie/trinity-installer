@@ -252,7 +252,7 @@ func TestSteamShortcutsAndArtwork(t *testing.T) {
 			t.Fatalf("%+v, want %+v", got, want)
 		}
 		for i, w := range want {
-			w.AppID, w.Exe = steam.ShortcutAppID(exe, w.AppName), `"`+exe+`"`
+			w.AppID, w.Exe, w.Fields = steam.ShortcutAppID(exe, w.AppName), `"`+exe+`"`, got[i].Fields
 			if got[i] != w {
 				t.Fatalf("%+v, want %+v", got[i], w)
 			}

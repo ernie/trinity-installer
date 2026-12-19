@@ -93,6 +93,25 @@ func TestAppendShortcutStampsAnEntryWithoutAnAppID(t *testing.T) {
 	}
 }
 
+func TestAppendShortcutUpdatesAnEntryInAnyCase(t *testing.T) {
+	exe := `C:\T\trinity.exe`
+	in, err := EncodeBinaryVDF(map[string]any{"shortcuts": map[string]any{"0": map[string]any{
+		"appname": "Trinity", "exe": `"` + exe + `"`, "appid": int32(5), "launchoptions": "+set vr_enabled 1", "openvr": int32(1)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, id, err := AppendShortcut(in, Shortcut{AppName: "Trinity", Exe: exe, LaunchOptions: "+set vr_enabled 0"}, "")
+	if err != nil || id != 5 {
+		t.Fatalf("%d %v", id, err)
+	}
+	m, _ := ParseBinaryVDF(out)
+	want := map[string]any{"shortcuts": map[string]any{"0": map[string]any{
+		"appname": "Trinity", "exe": `"` + exe + `"`, "appid": int32(5), "launchoptions": "+set vr_enabled 0", "openvr": int32(0)}}}
+	if !reflect.DeepEqual(m, want) {
+		t.Fatalf("%+v", m)
+	}
+}
+
 func TestAppendShortcutKeepsOneEntryPerName(t *testing.T) {
 	exe := `C:\Games\Trinity\trinity.exe`
 	vdf, vrID, err := AppendShortcut(nil, Shortcut{AppName: "Trinity", Exe: exe, LaunchOptions: "+set vr_enabled 1", OpenVR: true}, `C:\Games\Trinity`)
@@ -229,6 +248,27 @@ func TestRemoveShortcutDropsEveryMatch(t *testing.T) {
 	}
 	m, _ := ParseBinaryVDF(out)
 	if want := map[string]any{"shortcuts": map[string]any{"1": other}}; !reflect.DeepEqual(m, want) {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestRemoveShortcutMatchesAnyCase(t *testing.T) {
+	exe := `C:\T\trinity.exe`
+	other := map[string]any{"appname": "Other", "exe": `"C:\Other\other.exe"`}
+	in, err := EncodeBinaryVDF(map[string]any{"shortcuts": map[string]any{
+		"0": map[string]any{"appname": "Trinity", "exe": `"` + exe + `"`},
+		"1": other,
+		"2": map[string]any{"appname": "Trinity", "exe": `"` + exe + `"`},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, removed, err := RemoveShortcutsExcept(in, exe, []string{"Trinity"})
+	if err != nil || !removed {
+		t.Fatalf("%v %v", removed, err)
+	}
+	m, _ := ParseBinaryVDF(out)
+	if want := map[string]any{"shortcuts": map[string]any{"0": map[string]any{"appname": "Trinity", "exe": `"` + exe + `"`}, "1": other}}; !reflect.DeepEqual(m, want) {
 		t.Fatalf("%+v", m)
 	}
 }

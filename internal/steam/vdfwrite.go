@@ -100,14 +100,14 @@ func AppendShortcut(vdf []byte, s Shortcut, startDir string) ([]byte, uint32, er
 	next := 0
 	for k, v := range list {
 		if e, ok := v.(map[string]any); ok {
-			exe, _ := e["Exe"].(string)
-			if name, _ := e["AppName"].(string); normalizeExe(exe) == want && name == s.AppName {
-				e["LaunchOptions"], e["OpenVR"] = s.LaunchOptions, openVR
+			if normalizeExe(text(e, "Exe")) == want && text(e, "AppName") == s.AppName {
+				set(e, "LaunchOptions", s.LaunchOptions)
+				set(e, "OpenVR", openVR)
 				// Stamping an entry without an id keeps one shortcut and gives the grid art a known id.
-				if have, ok := e["appid"].(int32); ok {
+				if have, ok := number(e, "appid"); ok {
 					id = uint32(have)
 				} else {
-					e["appid"] = int32(id)
+					set(e, "appid", int32(id))
 				}
 				out, err := EncodeBinaryVDF(root)
 				return out, id, err
@@ -162,10 +162,10 @@ func RemoveShortcutsExcept(vdf []byte, exe string, keep []string) ([]byte, bool,
 			if !ok {
 				continue
 			}
-			if have, _ := entry["Exe"].(string); normalizeExe(have) != want {
+			if normalizeExe(text(entry, "Exe")) != want {
 				continue
 			}
-			if name, _ := entry["AppName"].(string); slices.Contains(keep, name) && !slices.Contains(kept, name) {
+			if name := text(entry, "AppName"); slices.Contains(keep, name) && !slices.Contains(kept, name) {
 				kept = append(kept, name)
 				continue
 			}

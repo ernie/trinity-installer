@@ -201,6 +201,10 @@ func (t *Target) ReadAppID(ctx context.Context, log func(string)) (uint32, error
 				log("Steam lists no shortcuts")
 			}
 			for _, s := range shortcuts {
+				if s.AppName == "" && s.Exe == "" {
+					log("Steam's shortcut has no name or program; its fields: " + s.Fields)
+					continue
+				}
 				log(fmt.Sprintf("Steam's shortcut %q runs %s", s.AppName, s.Exe))
 			}
 			return 0, fmt.Errorf("Steam has no shortcut for %s yet; retry after Steam finishes registering", t.titleDir)
